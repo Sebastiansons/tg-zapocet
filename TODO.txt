@@ -8,3 +8,6 @@ Sladěno se zápisky z cvičení 2 (2026-10-22):
 [x] test 2 (2026-12-13): optimální cesty, kostry, toky, CPM, výrazový strom, BVS, halda – ověřeno na příkladech z přednášek
 [x] CPM ze zadané tabulky činností (2026-12-14) – záložka CPM dole, předchůdci i následníci; Rn z uzlového výpočtu (může se lišit při fiktivních činnostech)
 [ ] znaménková matice – v zápiscích chybí (úloha 2), konvence neověřena
+[x] 2026-12-14 z přednášek: Floyd mezikroky D(k)/P(k), počet nejširších cest
+[ ] nepokryto (počítat ručně): AVL rotace, Goldberg/Dinic (velikost toku stejná), Menger/kapacity uzlů (rozdělit uzel X na X_in → X_out),
+    vzorce počtu koster: Kn = n^(n-2), Km,n = m^(n-1)·n^(m-1), Cn = n

@@ -30,6 +30,7 @@ PŘÍKAZY (node graf.js napoveda)
 TEST 2 (stromy a kostry, optimální sledy, toky) – záložky v graf.html
   Optimální cesty  Z, Do → nejkratší (Dijkstra; se zápornými hranami Bellman–Ford), nejmenší počet hran (Moore),
                    nejdelší (acyklický graf; s cyklem nejdelší CESTA hrubou silou), nejbezpečnější (součin),
+                   (počet optimálních cest se vypisuje u všech, nově i u nejširší)
                    nejširší (max. nejužší hrany). U každé: hodnota, cesta, počet hran i uzlů, POČET optimálních cest.
                    Tabulka z uzlu Z do všech, distanční rozklad, excentricity, poloměr, průměr, centrum.
   Kostry           počet koster (Laplace), min. a max. kostra: cena, hrany, Kruskal / Prim / Borůvka,
@@ -44,7 +45,8 @@ TEST 2 (stromy a kostry, optimální sledy, toky) – záložky v graf.html
   Strom            pre/in/post/level-order, výška (kořen 0), listy, uzly na patrech; výraz: prefix/infix/postfix,
                    pravdivostní tabulka (and, or, not, =>, <=>, xor). Popisky se ve stromu smí opakovat.
   BVS / halda      vkládání + odebírání (3 varianty, upozorní když dají jiný strom), max/min halda.
-  Matice           nově Laplaceova matice.  Vlastnosti: nově strom/les a eulerovský tah.
+  Matice           nově Laplaceova matice; Floyd mezikroky D(k) a P(k) (typ floydk / floydpk + pole k; k = 0 počáteční).
+                   Vlastnosti: nově strom/les a eulerovský tah.
   Cesty            DFS zásobníkem podle přednášky (jiné pořadí než rekurzivní DFS!).
   CLI: cesty X Y | vzdalenosti | kostry [X] | tok [S T] | cpm | strom ; bez souboru: bvs "50,25" "25" | halda 5 3 8
        cpmtab cinnosti.txt [--nasl]  (bez .tg souboru)

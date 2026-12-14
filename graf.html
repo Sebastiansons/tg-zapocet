@@ -340,7 +340,7 @@
     const edges = Graf.MATRICES[$('mType').value].cols === 'edges';
     $('colList').innerHTML = (edges ? g.edges.map(e => e.name) : order.map(nodeId)).map(s => '<option value="' + esc(s) + '">').join('');
     $('mY').placeholder = edges ? 'sloupec (hrana)' : 'sloupec (uzel)';
-    $('kWrap').style.display = $('mType').value === 'mocnina' ? '' : 'none';
+    $('kWrap').style.display = ['mocnina', 'floydk', 'floydpk'].includes($('mType').value) ? '' : 'none';
     const mode = $('mMode').value;
     $('mX').style.display = mode === 'row' || mode === 'cell' ? '' : 'none';
     $('mY').style.display = mode === 'col' || mode === 'cell' ? '' : 'none';

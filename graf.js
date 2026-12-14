@@ -510,11 +510,13 @@
     return L.map((row, i) => row.map((d, j) => (i !== j && d !== INF ? i : null)));
   }
 
-  function floyd(g) {
+  // kOrder/kMax: jen pro mezikroky D(k) – prostředníky jsou prvních kMax uzlů v pořadí kOrder
+  function floyd(g, kOrder, kMax) {
     const D = lengthMatrix(g).map(r => r.slice());
     const P = predecessorMatrix(g);
     const n = D.length;
-    for (let k = 0; k < n; k++) {
+    const ks = (kOrder || D.map((_, i) => i)).slice(0, kMax === undefined ? n : kMax);
+    for (const k of ks) {
       const Dk = D[k], Pk = P[k];
       for (let i = 0; i < n; i++) {
         const dik = D[i][k];
@@ -724,6 +726,8 @@
     predchudcu: { title: 'Matice předchůdců (počáteční)', cols: 'nodes' },
     vzdalenosti: { title: 'Matice vzdáleností (Floyd)', cols: 'nodes' },
     floyd: { title: 'Matice předchůdců po Floydovi', cols: 'nodes' },
+    floydk: { title: 'Floyd – mezikrok D(k)', cols: 'nodes' },
+    floydpk: { title: 'Floyd – mezikrok předchůdců P(k)', cols: 'nodes' },
     laplace: { title: 'Laplaceova matice (kostry)', cols: 'nodes' }
   };
 
@@ -739,19 +743,24 @@
     else if (type === 'delek') { M = lengthMatrix(g); note = 'diagonála vždy 0 (i smyčka), bez hrany ∞, hrana bez ohodnocení má délku 1; u násobných hran nejkratší'; }
     else if (type === 'predchudcu') { M = predecessorMatrix(g); note = 'prvek [i, j] = předchůdce j na cestě z i (zatím jen přímé hrany)'; }
     else if (type === 'laplace') { M = laplacian(g); note = 'diagonála = stupeň (bez smyček), mimo = −počet hran mezi uzly; počet koster = det po vyškrtnutí i-tého řádku a sloupce = ' + spanningTreeCount(g).toString(); }
-    else {
+    else if (type === 'floydk' || type === 'floydpk') {
+      k = Math.max(0, Math.min(k || 0, order.length));
+      const fl = floyd(g, order, k);
+      M = type === 'floydk' ? fl.D : fl.P;
+      note = 'po ' + k + '. kroku: prostředníky jen {' + order.slice(0, k).map(v => g.nodes[v].id).join(', ') + '} (pořadí uzlů jako v tabulce; k = 0 = počáteční matice)';
+    } else {
       const fl = floyd(g);
       M = type === 'vzdalenosti' ? fl.D : fl.P;
       note = fl.negativeCycle ? 'POZOR: graf obsahuje záporný cyklus, výsledky nejsou nejkratší cesty' : (type === 'floyd' ? 'prvek [i, j] = předchůdce j na nejkratší cestě z i' : '');
     }
     const nodeName = v => (v === null || v === undefined ? '-' : g.nodes[v].id);
-    const cell = (type === 'predchudcu' || type === 'floyd') ? (i, j) => nodeName(M[i][j]) : (i, j) => fmtNum(M[i][j]);
+    const cell = (type === 'predchudcu' || type === 'floyd' || type === 'floydpk') ? (i, j) => nodeName(M[i][j]) : (i, j) => fmtNum(M[i][j]);
     const rows = order.slice();
     const edgeCols = g.edges.map(e => e.i);
     if (order.mode === 'abc') edgeCols.sort((a, b) => g.edges[a].name.localeCompare(g.edges[b].name, 'cs', { numeric: true }));
     const cols = def.cols === 'edges' ? edgeCols : order.slice();
     return {
-      title: def.title + (type === 'mocnina' ? ' (k = ' + k + ')' : ''), note: note,
+      title: def.title + (type === 'mocnina' || type === 'floydk' || type === 'floydpk' ? ' (k = ' + k + ')' : ''), note: note,
       rows: rows, cols: cols, colsAre: def.cols,
       rowLabel: v => g.nodes[v].id,
       colLabel: def.cols === 'edges' ? e => g.edges[e].name : v => g.nodes[v].id,
@@ -1156,6 +1165,23 @@
     return { best: best, path: bestPath, count: count, complete: complete };
   }
 
+  // všechny cesty z hran s šířkou ≥ W mají úzké místo přesně W (W je maximum) → stačí je spočítat
+  function countWidest(g, s, t, W, order, limit) {
+    limit = limit || 3000000;
+    const adj = arcList(g, order), used = new Array(g.nodes.length).fill(false);
+    let count = 0, steps = 0, complete = true;
+    const rec = u => {
+      if (++steps > limit) { complete = false; return; }
+      if (u === t) { count++; return; }
+      used[u] = true;
+      for (const a of adj[u]) if (!used[a.v] && complete && (a.w > W || near(a.w, W))) rec(a.v);
+      used[u] = false;
+    };
+    if (s === t) return { count: 1, complete: true };
+    rec(s);
+    return { count: count, complete: complete };
+  }
+
   function pathFrom(p, s, t) {
     if (s === t) return [s];
     if (p[t] === null) return null;
@@ -1208,7 +1234,10 @@
       '\n   ' + route(pathFrom(sf.p, s, t)) + (sf.d[t] !== null && wi.prob && !g.edges.some(e => edgeLen(e) === 0 || edgeLen(e) === 1) ? count(sf.cnt[t]) : ''));
     const wd = labelSetting(g, s, 'wide', order);
     out.push('NEJŠIRŠÍ (max. z nejmenší hrany na cestě): ' + (wd.d[t] === null ? 'nedosažitelný' : fmtNum(wd.d[t])) + '\n   ' + route(pathFrom(wd.p, s, t)) +
-      (wd.d[t] !== null ? '   (nejširších cest může být víc – počet se neurčuje)' : ''));
+      (wd.d[t] !== null && s !== t ? (() => {
+        const cw = countWidest(g, s, t, wd.d[t], order);
+        return cw.count > 1 ? '   POZOR: nejširších cest je ' + cw.count + (cw.complete ? '' : '+ (NEDOPOČTENO)') + ' (vypsána jedna; počítají se cesty bez opakování uzlů)' : '   (nejširší cesta je jediná)';
+      })() : ''));
     return out.join('\n');
   }
 
