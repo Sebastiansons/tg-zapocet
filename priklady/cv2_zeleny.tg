@@ -1,0 +1,7 @@
+# cvičení 2 – zelený orientovaný graf (A,B,C,D)
+u A; u B; u C; u D;
+h A > B 5 :h1;
+h B > D 4 :h2;
+h D > A 2 :h3;
+h A > C 1 :h4;
+h C > D 3 :h5;

@@ -1,0 +1,12 @@
+1 Projektové řízení výstavby haly 2 24
+2 Příprava staveniště 3 4
+3 Stavba základů budovy 4 8
+4 Výstavba obvodových zdí, příček, krovů 11 16
+5 Přípojka vody, plynu, kanalizace 6 4
+6 Vybudování pevné cesty 3 12
+7 Stavba transformátoru a el. přípojky 11 4
+8 Objednávka strojů 9 20
+9 Výstavba strojového zařízení 10 12
+10 Dodávka sušičky 11 16
+11 Vnitřní instalace 12 10
+12 Kolaudace a dokončovací práce — 4

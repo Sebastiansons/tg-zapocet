@@ -1,0 +1,75 @@
+TEORIE GRAFŮ – NÁSTROJ
+======================
+graf.html  – otevři v prohlížeči (dvojklik), vyber soubor .tg nebo vlož text a klikni „Načíst graf“.
+graf.js    – veškeré výpočty; funguje i v Node.js:  node graf.js soubor.tg [příkaz]
+priklady/  – cv1_graf.tg (graf z cvičení 1), cv2_zeleny.tg + cv2_modry.tg (grafy z cvičení 2), cv1_strom.tg (binární strom), k33.tg, k4_neorient.tg, graf_test1.tg
+
+PŘÍKAZY (node graf.js napoveda)
+  node graf.js g.tg                       vlastnosti a)–j) + mosty, artikulace, ω, α, stupně
+  node graf.js g.tg formalne              G = (U, H, f), f(h1) = (A, B), d(h1) = 1, ...
+  node graf.js g.tg uzel E                U+, U-, U, H+, H-, H, d+, d-, d
+  node graf.js g.tg matice sousednosti    také: mocnina K, znamenkova, incidence, delek,
+                                          predchudcu, vzdalenosti (Floyd), floyd (předchůdci po Floydovi)
+  node graf.js g.tg radek mocnina E 3     jen řádek uzlu E v A^3 (+ výpis nenulových)
+  node graf.js g.tg sloupec incidence h5  jeden sloupec
+  node graf.js g.tg prvek mocnina A E 3   jeden prvek [A, E] matice A^3
+  node graf.js g.tg pocty incidence       počty v matici (i: sousednosti, mocnina K, delek ...):
+                                          podle hodnoty, nulové/nenulové/kladné/záporné, NEZÁPORNÉ,
+                                          NULOVÉ ŘÁDKY a sloupce, DIAGONÁLA (kolik jedniček, stopa)
+                                          v graf.html: záložka Matice – modrý rámeček nad tabulkou
+  node graf.js g.tg sledy P4 C1 3         počet sledů délky 3 z P4 do C1 (= A^3[P4, C1]) + jejich výpis
+                                          v graf.html: záložka Cesty – „Sledy délky k“
+  node graf.js g.tg seznam incidentni     také: sousede, uzly-hrany
+  node graf.js g.tg bfs A   /  dfs A      (--sym = ignorovat orientaci)
+  node graf.js g.tg cesta A H             nejkratší cesta (Floyd)
+  node graf.js g.tg strom                 preorder, inorder, postorder, po patrech
+  node graf.js g.tg hrany
+  node graf.js hh 3 3 2 2 2               Havel–Hakimi
+  volby: --abc (uzly abecedně), --strom / --nestrom
+
+TEST 2 (stromy a kostry, optimální sledy, toky) – záložky v graf.html
+  Optimální cesty  Z, Do → nejkratší (Dijkstra; se zápornými hranami Bellman–Ford), nejmenší počet hran (Moore),
+                   nejdelší (acyklický graf; s cyklem nejdelší CESTA hrubou silou), nejbezpečnější (součin),
+                   nejširší (max. nejužší hrany). U každé: hodnota, cesta, počet hran i uzlů, POČET optimálních cest.
+                   Tabulka z uzlu Z do všech, distanční rozklad, excentricity, poloměr, průměr, centrum.
+  Kostry           počet koster (Laplace), min. a max. kostra: cena, hrany, Kruskal / Prim / Borůvka,
+                   počet min./max. koster; u nesouvislého grafu kostra neexistuje (0) + kostrové lesy.
+  Toky             max. tok (Edmonds–Karp), zlepšující cesty, tok/kapacita po hranách, nasycené / nulové,
+                   min. řez (strany, hrany, kapacita), jednoznačnost a počet min. řezů, počet všech řezů 2^(n−2).
+                   Zdroj/stok se předvyplní (jediný uzel bez vstupu / bez výstupu, jinak S a T).
+  CPM              délka projektu, kritické cesty (počet), T^m, T^p, rezervy Rc, Rv, Rn.
+                   NOVĚ i z TABULKY ČINNOSTÍ (vložit text z PDF, zvolit sloupec předcházející / následující):
+                   název [popis] vazby trvání – popis se ignoruje, trvání = poslední číslo; vypíše načtené vazby ke kontrole.
+                   Příklady: priklady/cv4_cpm_predchudci.txt (cv. 4 úl. 2: délka 9), cv4_cpm_susicka_naslednici.txt (úl. 3: délka 66).
+  Strom            pre/in/post/level-order, výška (kořen 0), listy, uzly na patrech; výraz: prefix/infix/postfix,
+                   pravdivostní tabulka (and, or, not, =>, <=>, xor). Popisky se ve stromu smí opakovat.
+  BVS / halda      vkládání + odebírání (3 varianty, upozorní když dají jiný strom), max/min halda.
+  Matice           nově Laplaceova matice.  Vlastnosti: nově strom/les a eulerovský tah.
+  Cesty            DFS zásobníkem podle přednášky (jiné pořadí než rekurzivní DFS!).
+  CLI: cesty X Y | vzdalenosti | kostry [X] | tok [S T] | cpm | strom ; bez souboru: bvs "50,25" "25" | halda 5 3 8
+       cpmtab cinnosti.txt [--nasl]  (bez .tg souboru)
+
+CHYTÁKY, NA KTERÉ NÁSTROJ UPOZORŇUJE
+  - délka = počet hran (neohodnocený graf) vs. součet ohodnocení; vypisuje se obojí
+  - nejkratších/nejdelších cest může být víc → vypíše počet
+  - nejdelší sled v grafu s cyklem neexistuje (neorientovaná hrana = cyklus) → nejdelší CESTA hrubou silou
+  - nejbezpečnější: ohodnocení mimo ⟨0,1⟩ → varování
+  - kostra nesouvislého grafu neexistuje; smyčky do kostry nepatří; při stejných vahách může být koster víc
+  - tok po hranách není jednoznačný (počet nasycených hran závisí na algoritmu), velikost toku a kapacita min. řezu ano
+  - do kapacity řezu se počítají jen hrany ze strany zdroje na stranu stoku
+  - výška stromu: kořen = 0 (přednáška); počet pater = výška + 1
+  - BVS odebírání: následník vs. předchůdce vs. přímé nahrazení potomkem
+
+KONVENCE (pokud je cvičící chce jinak, uprav v graf.js)
+  - "h A < B" je hrana z B do A.
+  - Neorientovaná hrana je v H+ i H- obou uzlů; stupeň d = počet konců hran (smyčka 2×).
+  - Matice sousednosti: počet hran i→j; neorientovaná smyčka = 1.          -> adjacencyMatrix
+  - Znaménková: + (i→j), − (j→i), ± (oba směry), 0.                       -> signMatrix
+  - Incidence: 1 počáteční, -1 koncový; neorient. 1/1 (OVĚŘENO cv2); smyčka 2 (i orientovaná – přednáška TGR02).
+  - Matice délek: diagonála vždy 0 i se smyčkou, bez hrany ∞ (OVĚŘENO cv2).
+  - Tabulka incidentních hran: vstupující | vystupující | incidentní (OVĚŘENO cv2).
+  - Seznam sousedů: A: B → C ⊣ ; seznam uzlů a hran = řetěz uzlů + řetěz hran (z, do, délka).
+  - Znaménková matice: na cvičení se nedělala, konvence neověřena.
+  - Předchůdci: [i,j] = i, pokud vede hrana i→j, jinak "-".               -> predecessorMatrix
+  - Rovinnost: jen nutné podmínky (m ≤ 3n−6, bipartitní m ≤ 2n−4, redukce);
+    když vyjde "?", rozhodni ručně podle obrázku.

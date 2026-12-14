@@ -1,0 +1,2 @@
+u A; u B; u C; u X; u Y; u Z;
+h A - X; h A - Y; h A - Z; h B - X; h B - Y; h B - Z; h C - X; h C - Y; h C - Z;

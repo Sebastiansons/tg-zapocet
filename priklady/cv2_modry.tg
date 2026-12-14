@@ -1,0 +1,8 @@
+# cvičení 2 – modrý neorientovaný graf (A,B,D,E,F)
+u A; u B; u D; u E; u F;
+h A - F 5 :h1;
+h F - B 4 :h2;
+h A - D 1 :h3;
+h D - B 2 :h4;
+h D - E 3 :h5;
+h B - E 4 :h6;

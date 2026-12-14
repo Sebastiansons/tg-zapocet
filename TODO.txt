@@ -1,0 +1,10 @@
+Sladěno se zápisky z cvičení 2 (2026-10-22):
+[x] matice incidence – 1 začíná, -1 končí, neorient. 1/1 (smyčka zápisky nemají)
+[x] matice délek – diagonála vždy 0, i smyčka 0
+[x] matice předchůdců – [i,j] = i, jinak "-" (sedělo)
+[x] tabulka incidentních hran – vstupující | vystupující | incidentní
+[x] seznam sousedů / seznam uzlů a hran
+[x] test 1 (87 %) – doplněno: počty v maticích (nezáporné, nulové řádky, jedničky na diagonále) + sledy délky k
+[x] test 2 (2026-12-13): optimální cesty, kostry, toky, CPM, výrazový strom, BVS, halda – ověřeno na příkladech z přednášek
+[x] CPM ze zadané tabulky činností (2026-12-14) – záložka CPM dole, předchůdci i následníci; Rn z uzlového výpočtu (může se lišit při fiktivních činnostech)
+[ ] znaménková matice – v zápiscích chybí (úloha 2), konvence neověřena

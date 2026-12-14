@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teorie grafů – nástroj</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --bg: #f7f7f5; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #dcdcd6;
+    --accent: #2457c5; --accent-soft: #e6edfb; --hit: #fff1c2; --warn: #9a5b00; --warn-bg: #fff4e0;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --panel: #1f1f1d; --text: #e8e8e3; --muted: #a0a09a; --line: #3a3a36;
+      --accent: #7ea6ff; --accent-soft: #23314f; --hit: #4a3f12; --warn: #f0b460; --warn-bg: #3a2c12;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  textarea { width: 100%; height: 170px; font: 13px/1.4 var(--mono); background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+  input, select, button { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; }
+  input[type=number] { width: 70px; }
+  input.node { width: 110px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .warn { background: var(--warn-bg); color: var(--warn); border-radius: 6px; padding: 8px 10px; font-size: 13px; white-space: pre-wrap; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+  .tabs button { border-radius: 6px; }
+  .tabs button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  pre { font: 13px/1.5 var(--mono); white-space: pre-wrap; word-break: break-word; margin: 0; }
+  .scroll { overflow: auto; max-height: 75vh; border: 1px solid var(--line); border-radius: 6px; }
+  table { border-collapse: collapse; font: 13px/1.3 var(--mono); }
+  th, td { border: 1px solid var(--line); padding: 3px 6px; text-align: center; white-space: nowrap; }
+  thead th { position: sticky; top: 0; background: var(--panel); z-index: 2; }
+  tbody th { position: sticky; left: 0; background: var(--panel); z-index: 1; }
+  thead th:first-child { left: 0; z-index: 3; }
+  td.nz { background: var(--accent-soft); font-weight: 600; }
+  td.hl, th.hl { outline: 2px solid var(--accent); outline-offset: -2px; }
+  table.list td { text-align: left; white-space: normal; }
+  .stats { background: var(--accent-soft); border-radius: 6px; padding: 8px 10px; margin: 0 0 10px; }
+  .tab { display: none; }
+  .tab.on { display: block; }
+  svg text { font: 12px system-ui, sans-serif; fill: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Teorie grafů – nástroj</h1>
+
+  <section class="panel">
+    <div class="row">
+      <input type="file" id="file" accept=".tg,.txt,text/plain">
+      <label>Pořadí uzlů
+        <select id="order"><option value="file">podle souboru</option><option value="abc">abecedně</option></select>
+      </label>
+      <label>Binární strom
+        <select id="tree"><option value="auto">automaticky (uzly *)</option><option value="yes">ano</option><option value="no">ne</option></select>
+      </label>
+      <button class="primary" id="load">Načíst graf</button>
+      <button id="example">Příklad z cvičení 1</button>
+    </div>
+    <textarea id="src" spellcheck="false" placeholder="u A;&#10;u B;&#10;h A > B 1 :h1;"></textarea>
+    <div class="muted">Formát: <code>u id [ohodnocení];</code> a <code>h uzel1 (&lt; | - | &gt;) uzel2 [ohodnocení] [:označení];</code> – „A &lt; B“ je hrana z B do A. Text se pamatuje i po F5.</div>
+    <div id="warnings"></div>
+  </section>
+
+  <section class="panel" id="out">
+    <div class="tabs" id="tabs"></div>
+
+    <div class="tab" data-tab="Formální zápis"><pre id="formal"></pre></div>
+
+    <div class="tab" data-tab="Vlastnosti"><pre id="props"></pre></div>
+
+    <div class="tab" data-tab="Uzel">
+      <div class="row">
+        <label>Uzel <input class="node" id="nodeX" list="nodeList"></label>
+        <button id="nodeGo" class="primary">Zobrazit</button>
+      </div>
+      <pre id="nodeOut"></pre>
+      <h2 style="margin-top:16px">Všechny uzly</h2>
+      <div class="scroll" id="nodeTable"></div>
+    </div>
+
+    <div class="tab" data-tab="Matice">
+      <div class="row">
+        <select id="mType"></select>
+        <label id="kWrap">k = <input type="number" id="mK" value="2" min="0"></label>
+        <select id="mMode">
+          <option value="all">celá matice</option>
+          <option value="row">řádek uzlu</option>
+          <option value="col">sloupec</option>
+          <option value="cell">jeden prvek</option>
+        </select>
+        <input class="node" id="mX" list="nodeList" placeholder="řádek (uzel)">
+        <input class="node" id="mY" list="colList" placeholder="sloupec">
+        <button id="mGo" class="primary">Zobrazit</button>
+      </div>
+      <div class="muted" id="mNote"></div>
+      <pre id="mExtra" style="margin:8px 0"></pre>
+      <pre id="mStats" class="stats"></pre>
+      <div class="scroll" id="mTable"></div>
+    </div>
+
+    <div class="tab" data-tab="Seznamy">
+      <div class="row"><select id="lType"></select></div>
+      <div class="scroll" id="lTable"></div>
+    </div>
+
+    <div class="tab" data-tab="Cesty">
+      <h2>Sledy délky k</h2>
+      <div class="row">
+        <label>Z <input class="node" id="wFrom" list="nodeList"></label>
+        <label>Do <input class="node" id="wTo" list="nodeList"></label>
+        <label>k = <input type="number" id="wK" value="3" min="0"></label>
+        <button id="wGo" class="primary">Spočítat</button>
+      </div>
+      <pre id="wOut"></pre>
+      <h2 style="margin-top:16px">Prohledávání</h2>
+      <div class="row">
+        <label>Start <input class="node" id="tStart" list="nodeList"></label>
+        <label><input type="checkbox" id="tSym"> ignorovat orientaci</label>
+        <button id="bfsGo">BFS (do šířky)</button>
+        <button id="dfsGo">DFS (do hloubky)</button>
+        <button id="dfsStackGo" title="TGR04: označ všechny neoznačené sousedy a vlož do zásobníku, zpracuj vrchol zásobníku">DFS zásobníkem (přednáška)</button>
+      </div>
+      <div class="muted">Sousedé se berou v pořadí uzlů (podle souboru / abecedně – přepínač nahoře). DFS rekurzivní a DFS zásobníkem dávají obecně jiné pořadí!</div>
+      <pre id="tOut"></pre>
+      <h2 style="margin-top:16px">Nejkratší cesta (Floyd)</h2>
+      <div class="row">
+        <label>Z <input class="node" id="pFrom" list="nodeList"></label>
+        <label>Do <input class="node" id="pTo" list="nodeList"></label>
+        <button id="pGo" class="primary">Najít</button>
+      </div>
+      <pre id="pOut"></pre>
+    </div>
+
+    <div class="tab" data-tab="Optimální cesty">
+      <div class="row">
+        <label>Z <input class="node" id="oFrom" list="nodeList"></label>
+        <label>Do <input class="node" id="oTo" list="nodeList"></label>
+        <button id="oGo" class="primary">Spočítat vše</button>
+      </div>
+      <pre id="oOut"></pre>
+      <div id="oTable" style="margin-top:10px"></div>
+      <h2 style="margin-top:16px">Excentricity, poloměr, průměr, centrum</h2>
+      <pre id="oMetrics"></pre>
+    </div>
+
+    <div class="tab" data-tab="Kostry">
+      <div class="row">
+        <label>Jarník–Prim začíná v <input class="node" id="kStart" list="nodeList"></label>
+        <button id="kGo" class="primary">Přepočítat</button>
+      </div>
+      <pre id="kOut"></pre>
+    </div>
+
+    <div class="tab" data-tab="Toky">
+      <div class="row">
+        <label>Zdroj <input class="node" id="fS" list="nodeList"></label>
+        <label>Stok <input class="node" id="fT" list="nodeList"></label>
+        <button id="fGo" class="primary">Spočítat</button>
+      </div>
+      <pre id="fOut"></pre>
+    </div>
+
+
+    <div class="tab" data-tab="CPM">
+      <div class="muted">Z načteného grafu (hrany = činnosti):</div>
+      <pre id="cOut"></pre>
+      <div class="muted" style="margin-top:16px">Z TABULKY ČINNOSTÍ – na řádek: název  [popis]  vazby  trvání (poslední číslo), např. „46  14, 24  1“. Popis se ignoruje.</div>
+      <textarea id="ctSrc" spellcheck="false" placeholder="01 — 3&#10;15 01 2&#10;46 14, 24 1"></textarea>
+      <div class="row">
+        <select id="ctMode">
+          <option value="pred">sloupec vazeb = PŘEDCHÁZEJÍCÍ</option>
+          <option value="succ">sloupec vazeb = NÁSLEDUJÍCÍ</option>
+        </select>
+        <button id="ctGo" class="primary">Spočítat CPM z tabulky</button>
+      </div>
+      <pre id="ctOut"></pre>
+    </div>
+    <div class="tab" data-tab="Strom"><pre id="treeOut"></pre></div>
+
+    <div class="tab" data-tab="BVS / halda">
+      <div class="row">
+        <input id="bVals" placeholder="vkládané hodnoty, např. 50 25 41 77 12" style="width:330px">
+        <input id="bDel" placeholder="odebrat, např. 53 12 77" style="width:190px">
+        <select id="bMode">
+          <option value="succ">odebrání: náhrada následníkem (nejlevější v pravém)</option>
+          <option value="pred">odebrání: náhrada předchůdcem (nejpravější v levém)</option>
+          <option value="splice">odebrání: 1 potomek → nastoupí potomek</option>
+        </select>
+        <button id="bGo" class="primary">BVS</button>
+      </div>
+      <pre id="bOut"></pre>
+      <div class="row" style="margin-top:16px">
+        <input id="hVals" placeholder="hodnoty pro haldu, např. 5 3 8 1 9" style="width:330px">
+        <button id="hGo" class="primary">Halda</button>
+      </div>
+      <pre id="hOut"></pre>
+    </div>
+
+    <div class="tab" data-tab="Hrany"><div class="scroll" id="edgeTable"></div></div>
+
+    <div class="tab" data-tab="Obrázek">
+      <div class="muted">Uzly rozmístěné na kružnici – slouží jen ke kontrole, že se graf načetl správně.</div>
+      <div id="pic"></div>
+    </div>
+
+    <div class="tab" data-tab="Havel–Hakimi">
+      <div class="row">
+        <input id="hhSeq" placeholder="např. 3 3 2 2 2" style="width:260px">
+        <button id="hhGo" class="primary">Ověřit</button>
+        <button id="hhFromGraph">Vzít z grafu</button>
+      </div>
+      <pre id="hhOut"></pre>
+    </div>
+  </section>
+
+  <datalist id="nodeList"></datalist>
+  <datalist id="colList"></datalist>
+</main>
+
+<script src="graf.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const EXAMPLE = 'u A;\nu B;\nh A > B 1 :h1;\nu C;\nh B > C 1 :h2;\nu D;\nh A > D 2 :h3;\nu E;\nh A < E 2 :h4;\nh B < E 3 :h5;\nh C > E 3 :h6;\nh D > E 4 :h8;\nu F;\nh C > F 4 :h7;\nh E > F 5 :h9;\nu G;\nh D < G 5 :h10;\nh E > G 6 :h11;\nu H;\nh H > E 6 :h12;\nh F > H 7 :h13;\nh G < H 7 :h14;\n';
+  const store = {
+    get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* bez úložiště */ } }
+  };
+
+  let g = null, order = null, currentTab = store.get('tg-tab') || 'Vlastnosti';
+
+  const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const nodeId = v => g.nodes[v].id;
+
+  function findNode(text) {
+    if (!g) throw new Error('nejdřív načti graf');
+    const id = String(text).trim();
+    if (!g.index.has(id)) throw new Error('uzel "' + id + '" neexistuje');
+    return g.index.get(id);
+  }
+
+  function guard(target, fn) {
+    try { fn(); } catch (err) { $(target).textContent = 'Chyba: ' + err.message; }
+  }
+
+  function tableHtml(head, rows, cls) {
+    return '<table class="' + (cls || '') + '"><thead><tr>' + head.map(h => '<th>' + esc(h) + '</th>').join('') +
+      '</tr></thead><tbody>' + rows.map(r => '<tr><th>' + esc(r[0]) + '</th>' + r.slice(1).map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>').join('') +
+      '</tbody></table>';
+  }
+
+  // ---------- načtení
+
+  function load() {
+    const text = $('src').value;
+    store.set('tg-src', text);
+    store.set('tg-order', $('order').value);
+    store.set('tg-tree', $('tree').value);
+    const treeOpt = { auto: undefined, yes: true, no: false }[$('tree').value];
+    g = Graf.parse(text, { tree: treeOpt });
+    order = Graf.makeOrder(g, $('order').value);
+    $('warnings').innerHTML = g.warnings.length ? '<div class="warn" style="margin-top:8px">' + esc(g.warnings.join('\n')) + '</div>' : '';
+    $('nodeList').innerHTML = order.map(v => '<option value="' + esc(nodeId(v)) + '">').join('');
+    $('out').hidden = false;
+    renderAll();
+  }
+
+  function renderAll() {
+    guard('formal', () => { $('formal').textContent = Graf.formalText(g, order); });
+    guard('props', () => { $('props').textContent = Graf.propertiesText(g, order); });
+    renderNodeTable();
+    updateColList();
+    renderMatrix();
+    renderList();
+    renderEdges();
+    renderTree();
+    renderPicture();
+    if ($('nodeX').value) showNode();
+    const valid = id => g.index.has(String($(id).value).trim());
+    const d = Graf.defaultST(g, order);
+    if (!valid('fS')) $('fS').value = nodeId(d.s);
+    if (!valid('fT')) $('fT').value = nodeId(d.t);
+    if (!valid('oFrom')) $('oFrom').value = nodeId(d.s);
+    if (!valid('oTo')) $('oTo').value = nodeId(d.t);
+    if (!valid('kStart')) $('kStart').value = nodeId(order[0]);
+    renderOptimal();
+    renderKostry();
+    renderFlow();
+    guard('cOut', () => { $('cOut').textContent = Graf.cpmText(g, order); });
+  }
+
+  function renderOptimal() {
+    guard('oOut', () => {
+      const s = findNode($('oFrom').value), t = findNode($('oTo').value);
+      $('oOut').textContent = Graf.optimalText(g, s, t, order);
+      const tb = Graf.optimalTable(g, s, order);
+      $('oTable').innerHTML = '<pre>' + esc(tb.pre) + '</pre><div class="scroll">' + tableHtml(tb.head, tb.rows) + '</div>';
+    });
+    guard('oMetrics', () => { $('oMetrics').textContent = Graf.metricsText(g, order); });
+  }
+
+  function renderKostry() {
+    guard('kOut', () => { $('kOut').textContent = Graf.kostryText(g, findNode($('kStart').value), order); });
+  }
+
+  function renderFlow() {
+    guard('fOut', () => { $('fOut').textContent = Graf.flowText(g, findNode($('fS').value), findNode($('fT').value), order); });
+  }
+
+  // ---------- uzel
+
+  function showNode() {
+    guard('nodeOut', () => { $('nodeOut').textContent = Graf.nodeText(g, findNode($('nodeX').value), order); });
+  }
+
+  function renderNodeTable() {
+    const set = l => l.map(nodeId).join(', ');
+    const rows = order.map(v => {
+      const r = Graf.nodeInfo(g, v, order);
+      return [nodeId(v), r.dOut, r.dIn, r.d, set(r.succ), set(r.pred), r.h.map(e => e.name).join(', ')];
+    });
+    $('nodeTable').innerHTML = tableHtml(['uzel', 'd+', 'd-', 'd', 'U+ (následníci)', 'U- (předchůdci)', 'H (okolí)'], rows, 'list');
+  }
+
+  // ---------- matice
+
+  function updateColList() {
+    const edges = Graf.MATRICES[$('mType').value].cols === 'edges';
+    $('colList').innerHTML = (edges ? g.edges.map(e => e.name) : order.map(nodeId)).map(s => '<option value="' + esc(s) + '">').join('');
+    $('mY').placeholder = edges ? 'sloupec (hrana)' : 'sloupec (uzel)';
+    $('kWrap').style.display = $('mType').value === 'mocnina' ? '' : 'none';
+    const mode = $('mMode').value;
+    $('mX').style.display = mode === 'row' || mode === 'cell' ? '' : 'none';
+    $('mY').style.display = mode === 'col' || mode === 'cell' ? '' : 'none';
+  }
+
+  function renderMatrix() {
+    $('mExtra').textContent = '';
+    $('mStats').textContent = '';
+    $('mTable').innerHTML = '';
+    try {
+      const type = $('mType').value, mode = $('mMode').value;
+      const mx = Graf.matrix(g, type, order, parseInt($('mK').value, 10) || 0);
+      $('mStats').textContent = Graf.matrixStatsText(mx);
+      const colByLabel = label => {
+        const c = mx.cols.find(c => mx.colLabel(c) === String(label).trim());
+        if (c === undefined) throw new Error('sloupec "' + label + '" neexistuje');
+        return c;
+      };
+      let rows = mx.rows, cols = mx.cols, hlRow = null, hlCol = null;
+      if (mode === 'row' || mode === 'cell') { hlRow = findNode($('mX').value); }
+      if (mode === 'col' || mode === 'cell') { hlCol = colByLabel($('mY').value); }
+      if (mode === 'row') rows = [hlRow];
+      if (mode === 'col') cols = [hlCol];
+      $('mNote').textContent = mx.title + (mx.note ? ' – ' + mx.note : '');
+      const blank = new Set(['0', '∞', '-']);
+      if (mode === 'cell') $('mExtra').textContent = mx.title + ' [' + nodeId(hlRow) + ', ' + mx.colLabel(hlCol) + '] = ' + mx.cell(hlRow, hlCol);
+      if (mode === 'row') $('mExtra').textContent = 'nenulové v řádku ' + nodeId(hlRow) + ': ' +
+        (mx.cols.filter(c => !blank.has(mx.cell(hlRow, c))).map(c => mx.colLabel(c) + ' = ' + mx.cell(hlRow, c)).join(', ') || '–');
+      if (mode === 'col') $('mExtra').textContent = 'nenulové ve sloupci ' + mx.colLabel(hlCol) + ': ' +
+        (mx.rows.filter(r => !blank.has(mx.cell(r, hlCol))).map(r => mx.rowLabel(r) + ' = ' + mx.cell(r, hlCol)).join(', ') || '–');
+      let html = '<table><thead><tr><th></th>' + cols.map(c => '<th' + (c === hlCol ? ' class="hl"' : '') + '>' + esc(mx.colLabel(c)) + '</th>').join('') + '</tr></thead><tbody>';
+      for (const r of rows) {
+        html += '<tr><th' + (r === hlRow ? ' class="hl"' : '') + '>' + esc(mx.rowLabel(r)) + '</th>';
+        for (const c of cols) {
+          const v = mx.cell(r, c), cls = [];
+          if (!blank.has(v)) cls.push('nz');
+          if (r === hlRow && c === hlCol) cls.push('hl');
+          html += '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + ' title="[' + esc(mx.rowLabel(r)) + ', ' + esc(mx.colLabel(c)) + ']">' + esc(v) + '</td>';
+        }
+        html += '</tr>';
+      }
+      $('mTable').innerHTML = html + '</tbody></table>';
+    } catch (err) {
+      $('mExtra').textContent = 'Chyba: ' + err.message;
+    }
+  }
+
+  // ---------- seznamy, hrany, strom
+
+  function renderList() {
+    const l = Graf.list(g, $('lType').value, order);
+    $('lTable').innerHTML = (l.pre ? '<pre>' + esc(l.pre) + '</pre>' : '') + tableHtml(l.head, l.rows, 'list');
+  }
+
+  function renderEdges() {
+    const loops = g.edges.some(e => e.from === e.to);
+    const rows = g.edges.map(e => [e.name, nodeId(e.from), e.directed ? '→' : '—', nodeId(e.to), e.w === null ? '' : Graf.fmtNum(e.w)]
+      .concat(loops ? [e.from === e.to ? 'smyčka' : ''] : []));
+    $('edgeTable').innerHTML = tableHtml(['hrana', 'z', '', 'do', 'ohodnocení'].concat(loops ? ['poznámka'] : []), rows, 'list');
+  }
+
+  function renderTree() {
+    guard('treeOut', () => {
+      $('treeOut').textContent = Graf.treeText(g) ||
+        'Graf není načten jako binární strom. Strom se pozná podle uzlů „*“ (nebo nastav „Binární strom: ano“).\nBVS z čísel a haldu najdeš v záložce „BVS / halda“.';
+    });
+  }
+
+  function renderPicture() {
+    const n = g.nodes.length;
+    if (n > 60) { $('pic').innerHTML = '<p class="muted">Graf má ' + n + ' uzlů – obrázek se kreslí jen do 60 uzlů.</p>'; return; }
+    const size = 520, R = size / 2 - 40, cx = size / 2, cy = size / 2;
+    const pos = {};
+    order.forEach((v, k) => { const a = -Math.PI / 2 + 2 * Math.PI * k / n; pos[v] = [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+    const pairCount = {};
+    let svg = '<svg viewBox="0 0 ' + size + ' ' + size + '" width="100%" style="max-width:' + size + 'px"><defs><marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="currentColor"/></marker></defs><g style="color:var(--muted)">';
+    for (const e of g.edges) {
+      const [x1, y1] = pos[e.from], [x2, y2] = pos[e.to];
+      const label = esc(e.name + (e.w !== null ? '=' + Graf.fmtNum(e.w) : ''));
+      if (e.from === e.to) {
+        svg += '<circle cx="' + x1 + '" cy="' + (y1 - 22) + '" r="12" fill="none" stroke="currentColor"/><text x="' + (x1 + 14) + '" y="' + (y1 - 34) + '">' + label + '</text>';
+        continue;
+      }
+      const key = Math.min(e.from, e.to) + '-' + Math.max(e.from, e.to);
+      const k = pairCount[key] = (pairCount[key] || 0) + 1;
+      const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
+      const bend = (k - 1) * 18 * (e.from < e.to ? 1 : -1);
+      const sx = x1 + ux * 14, sy = y1 + uy * 14, ex = x2 - ux * 14, ey = y2 - uy * 14;
+      const mx = (sx + ex) / 2 - uy * bend, my = (sy + ey) / 2 + ux * bend;
+      svg += '<path d="M' + sx + ',' + sy + ' Q' + mx + ',' + my + ' ' + ex + ',' + ey + '" fill="none" stroke="currentColor"' + (e.directed ? ' marker-end="url(#arr)"' : '') + '/>';
+      svg += '<text x="' + ((sx + ex) / 2 - uy * bend * 0.6 + 3) + '" y="' + ((sy + ey) / 2 + ux * bend * 0.6 - 3) + '" style="font-size:11px">' + label + '</text>';
+    }
+    svg += '</g>';
+    for (const v of order) {
+      const [x, y] = pos[v];
+      svg += '<circle cx="' + x + '" cy="' + y + '" r="13" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/><text x="' + x + '" y="' + (y + 4) + '" text-anchor="middle">' + esc(nodeId(v)) + '</text>';
+    }
+    $('pic').innerHTML = svg + '</svg>';
+  }
+
+  // ---------- záložky a ovládání
+
+  const TABS = Array.from(document.querySelectorAll('.tab')).map(t => t.dataset.tab);
+  $('tabs').innerHTML = TABS.map(t => '<button data-t="' + t + '">' + t + '</button>').join('');
+  function showTab(name) {
+    if (!TABS.includes(name)) name = TABS[0];
+    currentTab = name;
+    store.set('tg-tab', name);
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === name));
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === name));
+  }
+  $('tabs').addEventListener('click', e => { if (e.target.dataset.t) showTab(e.target.dataset.t); });
+
+  $('mType').innerHTML = Object.keys(Graf.MATRICES).map(k => '<option value="' + k + '">' + Graf.MATRICES[k].title + '</option>').join('');
+  $('lType').innerHTML = Object.keys(Graf.LISTS).map(k => '<option value="' + k + '">' + Graf.LISTS[k] + '</option>').join('');
+
+  $('load').onclick = load;
+  $('example').onclick = () => { $('src').value = EXAMPLE; load(); };
+  $('order').onchange = () => { if (g) load(); };
+  $('tree').onchange = () => { if (g) load(); };
+  $('file').onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => { $('src').value = reader.result; load(); };
+    reader.readAsText(f, 'utf-8');
+  };
+  $('nodeGo').onclick = showNode;
+  $('nodeX').addEventListener('keydown', e => { if (e.key === 'Enter') showNode(); });
+  $('mType').onchange = () => { updateColList(); renderMatrix(); };
+  $('mMode').onchange = () => { updateColList(); renderMatrix(); };
+  $('mK').onchange = renderMatrix;
+  $('mGo').onclick = renderMatrix;
+  ['mX', 'mY'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') renderMatrix(); }));
+  $('lType').onchange = renderList;
+
+  const traverse = kind => guard('tOut', () => {
+    const r = Graf.traverse(g, findNode($('tStart').value), kind, order, $('tSym').checked);
+    $('tOut').textContent = { bfs: 'BFS', dfs: 'DFS (rekurzivně)', 'dfs-zasobnik': 'DFS (zásobník, přednáška TGR04)' }[kind] + ': ' + r.visit.map(nodeId).join(', ') +
+      '\nhrany stromu prohledávání: ' + r.treeEdges.map(([u, v]) => nodeId(u) + '-' + nodeId(v)).join(', ');
+  });
+  $('wGo').onclick = () => guard('wOut', () => {
+    $('wOut').textContent = Graf.walksText(g, findNode($('wFrom').value), findNode($('wTo').value), parseInt($('wK').value, 10) || 0);
+  });
+  ['wFrom', 'wTo', 'wK'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $('wGo').onclick(); }));
+  $('bfsGo').onclick = () => traverse('bfs');
+  $('dfsGo').onclick = () => traverse('dfs');
+  $('dfsStackGo').onclick = () => traverse('dfs-zasobnik');
+  const onEnter = (ids, fn) => ids.forEach(id => $(id).addEventListener('keydown', e => { if (e.key === 'Enter') fn(); }));
+  $('oGo').onclick = renderOptimal; onEnter(['oFrom', 'oTo'], renderOptimal);
+  $('kGo').onclick = renderKostry; onEnter(['kStart'], renderKostry);
+  $('fGo').onclick = renderFlow; onEnter(['fS', 'fT'], renderFlow);
+  // předvyplněná hodnota by v nabídce nechala jen shodné uzly → při kliknutí pole vyprázdnit, při odchodu vrátit
+  document.querySelectorAll('input.node').forEach(inp => {
+    inp.addEventListener('focus', () => {
+      inp.dataset.prev = inp.value;
+      if (inp.value) { inp.dataset.ph = inp.dataset.ph || inp.placeholder; inp.placeholder = inp.value; inp.value = ''; }
+    });
+    inp.addEventListener('blur', () => {
+      if (!inp.value.trim()) inp.value = inp.dataset.prev || '';
+      if (inp.dataset.ph !== undefined) inp.placeholder = inp.dataset.ph;
+    });
+  });
+  const onPick = (ids, fn) => ids.forEach(id => $(id).addEventListener('change', () => { if (g && g.index.has($(id).value.trim())) fn(); }));
+  onPick(['fS', 'fT'], renderFlow);
+  onPick(['oFrom', 'oTo'], renderOptimal);
+  onPick(['kStart'], renderKostry);
+  const runBst = () => guard('bOut', () => { store.set('tg-bvs', JSON.stringify([$('bVals').value, $('bDel').value, $('bMode').value])); $('bOut').textContent = Graf.bstText($('bVals').value, $('bDel').value, $('bMode').value); });
+  const runHeap = () => guard('hOut', () => { $('hOut').textContent = Graf.heapText($('hVals').value); });
+  $('bGo').onclick = runBst; $('bMode').onchange = runBst; onEnter(['bVals', 'bDel'], runBst);
+  $('hGo').onclick = runHeap; onEnter(['hVals'], runHeap);
+  const runCpmTab = () => guard('ctOut', () => { store.set('tg-cpmtab', JSON.stringify([$('ctSrc').value, $('ctMode').value])); $('ctOut').textContent = Graf.cpmTableText($('ctSrc').value, $('ctMode').value); });
+  $('ctGo').onclick = runCpmTab; $('ctMode').onchange = runCpmTab;
+  try { const c = JSON.parse(store.get('tg-cpmtab') || 'null'); if (c) { $('ctSrc').value = c[0]; $('ctMode').value = c[1]; } } catch (e) { /* nic */ }
+  try { const b = JSON.parse(store.get('tg-bvs') || 'null'); if (b) { $('bVals').value = b[0]; $('bDel').value = b[1]; $('bMode').value = b[2]; } } catch (e) { /* nic */ }
+  $('pGo').onclick = () => guard('pOut', () => {
+    const fl = Graf.floyd(g), x = findNode($('pFrom').value), y = findNode($('pTo').value), p = Graf.floydPath(fl, x, y);
+    $('pOut').textContent = fl.negativeCycle ? 'nejkratší cestu nelze určit – graf má záporný cyklus' : (p ? 'délka ' + Graf.fmtNum(fl.D[x][y]) + ': ' + p.map(nodeId).join(' → ') : 'cesta neexistuje');
+  });
+  $('hhGo').onclick = () => {
+    const seq = $('hhSeq').value.split(/[\s,;]+/).filter(Boolean).map(Number);
+    const r = Graf.havelHakimi(seq);
+    $('hhOut').textContent = r.steps.map(s => '(' + s.join(', ') + ')').join('\n') + '\n' + (r.ok ? 'ANO – je to stupňová posloupnost grafu' : 'NE – ' + r.reason);
+  };
+  $('hhFromGraph').onclick = () => {
+    if (!g) return;
+    $('hhSeq').value = Graf.degrees(g).d.slice().sort((a, b) => b - a).join(' ');
+    $('hhGo').onclick();
+  };
+
+  $('order').value = store.get('tg-order') || 'file';
+  $('tree').value = store.get('tg-tree') || 'auto';
+  showTab(currentTab);
+  const saved = store.get('tg-src');
+  if (saved) { $('src').value = saved; load(); }
+})();
+</script>
+</body>
+</html>
